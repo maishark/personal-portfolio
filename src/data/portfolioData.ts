@@ -3,6 +3,7 @@ export interface PhotoSlot {
   caption: string;
   hint: string;
   src?: string;
+  fit?: 'cover' | 'contain';
 }
 
 export interface ExperienceItem {
@@ -194,6 +195,7 @@ export const PROJECTS: ProjectItem[] = [
         caption: 'Safe Route Navigation System Preview',
         hint: 'Thesis app interface & safety-weighted route output',
         src: '/assets/media/thesis1.png',
+        fit: 'contain',
       },
     ],
   },
@@ -228,10 +230,11 @@ export const PROJECTS: ProjectItem[] = [
     demoUrl: 'https://www.youtube.com/watch?v=fmP2EL8-VI8',
     gallerySlots: [
       {
-        id: 'eye-slot-1',
-        caption: 'Eye-Gesture Mouse & Tracking Overlay',
-        hint: 'Real-time MediaPipe eye tracking landmark window',
-        src: '/assets/media/eye_gestured_controlled_mouse_4608c62d.png',
+        id: 'eye-slot-guide',
+        caption: 'How Eye-Gesture Cursor Interaction Works',
+        hint: 'Right-eye movement moves the cursor; left-eye blink triggers selection',
+        src: '/assets/media/eye_gesture_guide.png',
+        fit: 'contain',
       },
     ],
   },
@@ -268,10 +271,11 @@ export const PROJECTS: ProjectItem[] = [
     figmaUrl: 'https://www.figma.com/design/VawdHCpH88enhmuKqxmOMB/StyleSwap?node-id=0-1&p=f',
     gallerySlots: [
       {
-        id: 'style-slot-1',
-        caption: 'Presenting StyleSwap at CSE471 Project Showcase',
-        hint: 'Showcasing StyleSwap on stage at BRAC University',
-        src: '/assets/media/styleswap_showcase_1cfd4492.jpg',
+        id: 'style-slot-ui',
+        caption: 'StyleSwap Web Interface — Landing Page',
+        hint: 'Online clothing rental & Closet Swap storefront UI',
+        src: '/assets/media/styleswap_ui.jpg',
+        fit: 'contain',
       },
     ],
   },
