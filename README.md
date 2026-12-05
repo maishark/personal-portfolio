@@ -1,20 +1,26 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Maisha Tasnim — Portfolio
 
-# Run and deploy your AI Studio app
+Personal portfolio website showcasing my work across software engineering, applied AI, product research, and teaching, built around an interactive pixel-art coding studio.
 
-This contains everything you need to run your app locally.
+**Live Site:** [maishatasnim.vercel.app](https://maishatasnim.vercel.app/)
 
-View your app in AI Studio: https://ai.studio/apps/a27ee77d-00d8-4a59-8e90-6ba518269ca5
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript, Vite
+- **Styling:** Tailwind CSS v4 (custom Light/Dark theme CSS variables)
+- **Icons & Typography:** Lucide React, Plus Jakarta Sans, JetBrains Mono
+- **Graphics & Audio:** HTML5 Canvas, Web Audio API
+
+## Key Features
+
+- **Interactive Pixel Desk Hero:** Multi-layer pixel-art workspace smoothly transitioning from **Rainy Night → Clear Night → Early Dawn**, with live monitor typing animations, localized canvas hand movement, and 6 hover/keyboard-accessible objects (coffee mug, phone, mouse, chair, notebook, lamp).
+- **Procedural Ambient Soundscape:** Browser-synthesized audio (no external audio files) combining soft rain, dawn birdsong, mechanical keystrokes, and interactive desk sound effects with a mute/unmute toggle.
+- **Scroll-Driven Projects Showcase:** Sticky horizontal-scroll project track on desktop with mobile swipe support and detail modals linking to live deployments, source code, and video demos.
+- **Experience, Academics & Interests:** Interactive experience and academic galleries, a velocity-reactive **Beyond the Terminal** marquee ribbon, and a persisted Light/Dark mode toggle.
+- **In-Page CV Preview & Download:** Built-in CV document viewer with instant PDF download.
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm install
+npm run dev
