@@ -25,8 +25,11 @@ export interface ProjectItem {
   category: string;
   year: string;
   tagline: string;
+  problem?: string;
   description: string;
+  role?: string;
   architecture: string[];
+  metrics?: string[];
   impact: string;
   stack: string[];
   accent: 'cyan' | 'amber';
@@ -35,6 +38,7 @@ export interface ProjectItem {
   gallerySlots: PhotoSlot[];
   repoUrl?: string;
   liveUrl?: string;
+  figmaUrl?: string;
   demoUrl?: string;
 }
 
@@ -151,19 +155,36 @@ export const EXPERIENCES: ExperienceItem[] = [
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'proj-safe-route',
-    title: 'Safe Route Navigation System',
-    category: 'Undergraduate Thesis',
+    title: 'Towards Safer Journeys: Crime-Aware Navigation System for Dhaka',
+    category: 'Undergraduate Thesis · BRAC University',
     year: '2025',
-    tagline: 'ML crime-risk prediction integrated into a custom Dijkstra router inside a React Native mobile app.',
+    tagline:
+      'Crime-aware pedestrian routing combining ML crime-risk scoring with a customised Dijkstra algorithm.',
+    problem:
+      'Conventional navigation systems prioritise travel time and distance without accounting for crime-related safety risks, leaving commuters vulnerable to theft, harassment, and unsafe routes.',
     description:
-      'Analyzed spatial crime datasets across Dhaka to generate location-based safety scores and uncover high-risk urban patterns. Trained and evaluated machine learning models to predict crime risk, integrating scores into a custom Dijkstra routing algorithm within a React Native mobile app to recommend safer commuter routes.',
+      'Developed a crime-aware navigation system featuring an interactive crime map, crime-category filters, statistical visualisations, incident reporting, and safety-weighted route recommendations. Integrated machine-learning-based crime-risk scoring with a customised Dijkstra routing algorithm to incorporate safety alongside distance, plus designed proposed SOS emergency features.',
+    role:
+      'Led the research methodology, spatial crime-risk modelling, machine learning pipeline, and safety-aware routing approach. Contributed to crime data collection and preprocessing, feature engineering, model evaluation, and integration of risk scores into the road-network routing framework.',
     architecture: [
-      'Analyzed spatial crime datasets across Dhaka to engineer location-based safety scores and identify high-risk urban corridors.',
-      'Trained and evaluated ML models to predict spatial crime risk per road segment.',
-      'Integrated predicted safety penalties into a custom Dijkstra routing algorithm inside a React Native mobile app.',
+      'Compiled and geocoded crime incident data from local news and public sources.',
+      'Developed spatial crime-risk representations and machine-learning-based risk scoring.',
+      'Integrated crime-risk information with an OpenStreetMap pedestrian road network.',
+      'Designed a risk-weighted Dijkstra algorithm for safer route recommendations.',
     ],
-    impact: 'Recommended measurably safer commuter routes across Dhaka neighborhoods while keeping detour overhead practical.',
-    stack: ['Python', 'Machine Learning', 'React Native', 'Dijkstra Routing', 'Spatial Analytics'],
+    impact:
+      'Recommended measurably safer pedestrian routes across Dhaka road networks by balancing spatial crime risk alongside travel distance.',
+    stack: [
+      'Python',
+      'LightGBM',
+      'scikit-learn',
+      'React Native',
+      'OpenStreetMap',
+      'OSMnx',
+      'NetworkX',
+      "Dijkstra's Algorithm",
+      'Geospatial Analysis',
+    ],
     accent: 'cyan',
     diagramType: 'route',
     coverPhoto: '/assets/media/thesis1.png',
@@ -181,16 +202,25 @@ export const PROJECTS: ProjectItem[] = [
     title: 'Chatbot with Eye Gesture Interaction',
     category: 'Assistive AI & Computer Vision',
     year: '2025',
-    tagline: 'Hands-free Django + Gemini AI assistant controlled via real-time MediaPipe eye gestures and pyautogui.',
+    tagline:
+      'Hands-free webcam chatbot using MediaPipe eye landmarks, pyautogui cursor control, Django, and Gemini AI.',
+    problem:
+      'Standard interfaces are hard for people with disabilities to use, and most eye-tracking alternatives need specialized, expensive hardware.',
     description:
-      'Built an assistive platform bridging Computer Vision and NLP: uses MediaPipe iris & blink landmark tracking via standard webcam alongside pyautogui cursor and click control, paired with a Django backend and Gemini AI for natural hands-free conversation.',
+      'Built a hands-free chatbot that runs on an ordinary webcam. MediaPipe tracks eye landmarks, and pyautogui turns gestures into cursor movement and clicks. A Django backend connects to Gemini AI for conversation, and text is highlighted in sync as it appears. Tested across user conditions (glasses, contact lenses, none) and lighting conditions (bright and low light).',
     architecture: [
-      'Real-time webcam eye and blink gesture tracking via MediaPipe with debounce smoothing.',
-      'Hands-free cursor movement and click actuation powered by pyautogui eye-gesture mapping.',
-      'Django backend and Gemini AI integration delivering responsive, accessible conversational support.',
+      'Real-time webcam eye landmark tracking using MediaPipe and OpenCV.',
+      'Hands-free cursor movement and click actuation powered by pyautogui gesture mapping.',
+      'Django backend integrated with Gemini AI featuring synchronized text highlighting as responses appear.',
     ],
-    impact: 'Enabled completely touch-free desktop navigation and AI conversation using an ordinary laptop webcam.',
-    stack: ['Django', 'Python', 'MediaPipe', 'pyautogui', 'Gemini AI'],
+    metrics: [
+      '3 task types measured: moving the cursor, selecting a letter, and asking a question.',
+      'Tested across 3 user conditions (glasses, contact lenses, none) × 2 lighting conditions (bright and low light).',
+      'Finding: task completion was consistently faster in bright light than in low light.',
+    ],
+    impact:
+      'Enabled accessible, completely touch-free desktop navigation and AI conversation using only a standard laptop webcam.',
+    stack: ['Python', 'MediaPipe', 'OpenCV', 'pyautogui', 'Django', 'Gemini AI'],
     accent: 'amber',
     diagramType: 'gaze',
     coverPhoto: '/assets/media/eye_gestured_controlled_mouse_4608c62d.png',
@@ -207,23 +237,35 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     id: 'proj-styleswap',
-    title: 'StyleSwap (Clothing Rental Platform)',
+    title: 'StyleSwap — Rent & Swap Clothes Online',
     category: 'Full-Stack Circular Fashion',
     year: '2025',
-    tagline: 'Best-in-section CSE471 project allowing users to rent and swap clothes online with wishlist matching and simulated checkout.',
+    tagline:
+      'Full-stack rental & wishlist-driven Closet Swap web app built across 3 modules with simulated local payments.',
+    problem:
+      "Fashion is expensive and wasteful, and budget-conscious people have few ways to access quality clothing. Renting platforms rarely help users who own clothes but can't afford to buy new ones.",
     description:
-      'Developed StyleSwap, a full-stack clothing rental platform, as part of my System Analysis and Design (CSE471) course project. The website allows users to rent and swap clothes online, featuring a user-friendly interface, simulated payment system, and wishlist-based Clothing Swap functionality. Selected as the best project in our section and showcased at the BRACU CSE471 Project Showcase.',
+      'A full-stack web platform where users list clothes, rent them, and swap them through a wishlist-based feature called Closet Swap. Payment is simulated with bKash, Nagad, and bank options, and the system was designed against 9 business requirements across 3 modules.',
+    role:
+      'Designed the Figma prototype and built my share of the platform: sign-up, login and profile management with email password reset, the shopping cart, the wishlist powering Closet Swap, and the simulated payment checkout. Collaborated with two teammates via GitHub and deployed on Vercel.',
     architecture: [
-      'React frontend featuring responsive wardrobe browsing, rental flows, and wishlist-based Clothing Swap matching.',
-      'Node.js REST APIs supporting user authentication, listing management, and simulated payment processing.',
-      'MongoDB database schemas organizing closets, rental bookings, and circular swap transactions.',
+      'Designed the interactive UI/UX prototype in Figma before implementing full-stack modules.',
+      'Built authentication and profile management (including email password reset), cart, and wishlist-based Closet Swap flows.',
+      'Implemented simulated checkout supporting bKash, Nagad, and bank payment options on MongoDB, Express.js, and Node.js.',
     ],
-    impact: 'Selected as Best Project in our CSE471 section and presented at the BRACU CSE471 System Analysis & Design Project Showcase.',
-    stack: ['React', 'Node.js', 'MongoDB', 'System Analysis & Design', 'REST APIs'],
+    metrics: [
+      'Selected Best Project in our course section (CSE471).',
+      'Presented at the BRACU CSE471 Project Showcase.',
+      '3-person team · 3 modules · 9 business requirements · 3 payment methods (bKash, Nagad, Bank).',
+    ],
+    impact:
+      'Selected Best Project in our CSE471 section and showcased at the BRACU CSE471 Project Showcase.',
+    stack: ['React', 'Express.js', 'Node.js', 'MongoDB', 'Tailwind CSS', 'Figma', 'Vercel'],
     accent: 'cyan',
     diagramType: 'style',
     coverPhoto: '/assets/media/styleswap_showcase_1cfd4492.jpg',
     liveUrl: 'https://styleswap-frontendui.vercel.app/',
+    figmaUrl: 'https://www.figma.com/design/VawdHCpH88enhmuKqxmOMB/StyleSwap?node-id=0-1&p=f',
     gallerySlots: [
       {
         id: 'style-slot-1',
