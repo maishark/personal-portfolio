@@ -1,0 +1,164 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --bg-canvas: #F4F7FB;
+  --bg-header: rgba(244, 247, 251, 0.90);
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EAF0F6;
+  --border-hairline: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent-cyan: #0284C7;
+  --accent-cyan-hover: #0369A1;
+  --accent-cyan-ink: #FFFFFF;
+  --accent-amber: #B45309;
+  --scroll-track: #E2E8F0;
+  --scroll-thumb: #94A3B8;
+  --scroll-thumb-hover: #64748B;
+}
+
+.dark {
+  --bg-canvas: #131E30;
+  --bg-header: rgba(19, 30, 48, 0.88);
+  --bg-surface: #1B2940;
+  --bg-subtle: #152236;
+  --border-hairline: #2E4263;
+  --text-primary: #F4F7FB;
+  --text-secondary: #C4D0E0;
+  --text-muted: #8FA3BF;
+  --accent-cyan: #38BDF8;
+  --accent-cyan-hover: #7DD3FC;
+  --accent-cyan-ink: #0D1117;
+  --accent-amber: #F59E0B;
+  --scroll-track: #131E30;
+  --scroll-thumb: #2E4263;
+  --scroll-thumb-hover: #3E5882;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    background-image:
+      radial-gradient(ellipse 75% 45% at 15% 0%, rgba(2, 132, 199, 0.08), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 88% 8%, rgba(180, 83, 9, 0.06), transparent 70%);
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(ellipse 75% 45% at 15% 0%, rgba(56, 189, 248, 0.10), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 88% 8%, rgba(245, 158, 11, 0.08), transparent 70%);
+  }
+
+  img {
+    image-orientation: from-image;
+  }
+
+  /* Custom subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+  }
+
+  /* High-contrast WCAG AAA global focus indicator */
+  :focus-visible {
+    outline: 2px solid var(--accent-cyan) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px var(--bg-canvas) !important;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixelated-canvas {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Hide horizontal scrollbar on custom track while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pixel-steam-rise {
+  0% {
+    transform: translateY(0) scaleX(1);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  70% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-34px) scaleX(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes soft-glow-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+.animate-pixel-steam {
+  animation: pixel-steam-rise 2.4s steps(8, end) infinite;
+}
+
+.animate-soft-glow {
+  animation: soft-glow-pulse 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-pixel-steam,
+  .animate-soft-glow {
+    animation: none !important;
+  }
+}
