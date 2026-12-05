@@ -23,18 +23,13 @@ export default function App() {
   });
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      localStorage.setItem('maisha-theme', theme);
-    } catch {
-      // Ignore storage failures in private/restricted contexts
-    }
-  }, [theme]);
+  const root = document.documentElement;
+  root.classList.add('theme-switching');
+  root.classList.toggle('dark', theme === 'dark');
+  void root.offsetHeight; // flush styles while transitions are off
+  requestAnimationFrame(() => root.classList.remove('theme-switching'));
+  try { localStorage.setItem('maisha-theme', theme); } catch {}
+}, [theme]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
