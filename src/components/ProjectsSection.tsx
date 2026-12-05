@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Github, Play, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Figma, Github, Play, X } from 'lucide-react';
 import { PROJECTS, ProjectItem } from '../data/portfolioData';
 import { PhotoGallerySlots } from './PhotoGallerySlots';
 
@@ -397,7 +397,10 @@ export const ProjectsSection: React.FC = () => {
                 <ProjectSchematic type={selectedProject.diagramType} />
               )}
 
-              {(selectedProject.liveUrl || selectedProject.repoUrl || selectedProject.demoUrl) && (
+              {(selectedProject.liveUrl ||
+                selectedProject.figmaUrl ||
+                selectedProject.repoUrl ||
+                selectedProject.demoUrl) && (
                 <div className="flex flex-wrap items-center gap-3">
                   {selectedProject.liveUrl && (
                     <a
@@ -408,6 +411,18 @@ export const ProjectsSection: React.FC = () => {
                     >
                       <span>Explore Live App</span>
                       <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  {selectedProject.figmaUrl && (
+                    <a
+                      href={selectedProject.figmaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 font-mono text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-cyan)] transition-colors whitespace-nowrap"
+                    >
+                      <Figma className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Figma Prototype</span>
+                      <ExternalLink className="w-3 h-3 opacity-75" aria-hidden="true" />
                     </a>
                   )}
                   {selectedProject.repoUrl && (
@@ -436,12 +451,35 @@ export const ProjectsSection: React.FC = () => {
                 </div>
               )}
 
-              <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                {selectedProject.description}
-              </p>
+              {selectedProject.problem && (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3.5 space-y-1">
+                  <span className="block font-mono text-xs text-[var(--accent-amber)]">
+                    Problem
+                  </span>
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {selectedProject.problem}
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <h4 className="font-mono text-xs text-[var(--accent-cyan)]">What I Built</h4>
+                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                  {selectedProject.description}
+                </p>
+              </div>
+
+              {selectedProject.role && (
+                <div className="space-y-1.5">
+                  <h4 className="font-mono text-xs text-[var(--accent-cyan)]">My Role</h4>
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {selectedProject.role}
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-2.5">
-                <h4 className="font-mono text-xs text-[var(--accent-cyan)]">System Architecture</h4>
+                <h4 className="font-mono text-xs text-[var(--accent-cyan)]">Key Technical Work</h4>
                 <ul className="space-y-2">
                   {selectedProject.architecture.map((line, i) => (
                     <li
@@ -458,14 +496,38 @@ export const ProjectsSection: React.FC = () => {
                 </ul>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3.5">
-                <span className="block font-mono text-xs text-[var(--accent-amber)] mb-1">
-                  Outcome &amp; Impact
-                </span>
-                <p className="text-sm text-[var(--text-primary)] leading-relaxed">
-                  {selectedProject.impact}
-                </p>
-              </div>
+              {selectedProject.metrics && selectedProject.metrics.length > 0 && (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3.5 space-y-2">
+                  <span className="block font-mono text-xs text-[var(--accent-amber)]">
+                    Numbers &amp; Highlights
+                  </span>
+                  <ul className="space-y-1.5">
+                    {selectedProject.metrics.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] leading-relaxed"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {!selectedProject.metrics?.length && (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3.5">
+                  <span className="block font-mono text-xs text-[var(--accent-amber)] mb-1">
+                    Outcome &amp; Impact
+                  </span>
+                  <p className="text-sm text-[var(--text-primary)] leading-relaxed">
+                    {selectedProject.impact}
+                  </p>
+                </div>
+              )}
 
               <div className="pt-2 border-t border-[var(--border-hairline)] space-y-4">
                 <p className="font-mono text-xs text-[var(--text-muted)]">
