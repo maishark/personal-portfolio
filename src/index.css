@@ -6,40 +6,188 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-:root {
-  --bg-canvas: #F4F7FB;
-  --bg-header: rgba(244, 247, 251, 0.90);
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #EAF0F6;
-  --border-hairline: #CBD5E1;
-  --text-primary: #0F172A;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --accent-cyan: #0284C7;
-  --accent-cyan-hover: #0369A1;
-  --accent-cyan-ink: #FFFFFF;
-  --accent-amber: #B45309;
-  --scroll-track: #E2E8F0;
-  --scroll-thumb: #94A3B8;
-  --scroll-thumb-hover: #64748B;
+/* Smoothly interpolable atmospheric palette tokens for scene shifts */
+@property --bg-canvas {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #FAF6F0;
 }
 
+@property --scene-grad-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #F7F2FA;
+}
+
+@property --scene-grad-mid {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #FAF6F0;
+}
+
+@property --scene-grad-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #F3EEF8;
+}
+
+@property --scene-glow-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(15, 118, 110, 0.08);
+}
+
+@property --scene-glow-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(139, 92, 246, 0.08);
+}
+
+@property --scene-glow-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(180, 83, 9, 0.06);
+}
+
+@property --section-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(139, 92, 246, 0.035);
+}
+
+/* ============================================================================
+   LIGHT THEME — Daytime version of the studio (warm cream & soft lavender)
+   ============================================================================ */
+:root {
+  --bg-canvas: #FAF6F1;
+  --bg-header: rgba(250, 246, 241, 0.86);
+  --bg-surface: #FFFDF9;
+  --bg-subtle: #F2ECF7;
+  --border-hairline: #DCD3E6;
+  --text-primary: #19162B;
+  --text-secondary: #3A3552;
+  --text-muted: #5B5475;
+  --accent-cyan: #0F766E;
+  --accent-cyan-hover: #115E59;
+  --accent-cyan-ink: #FFFFFF;
+  --accent-amber: #B45309;
+  --scroll-track: #EFE9F4;
+  --scroll-thumb: #C3B8D3;
+  --scroll-thumb-hover: #9F91B5;
+
+  --scene-grad-top: #F4F1FA;
+  --scene-grad-mid: #FAF6F1;
+  --scene-grad-bottom: #F2EEF8;
+  --scene-glow-1: rgba(15, 118, 110, 0.08);
+  --scene-glow-2: rgba(139, 92, 246, 0.08);
+  --scene-glow-3: rgba(180, 83, 9, 0.055);
+  --section-tint: rgba(124, 58, 237, 0.03);
+}
+
+:root[data-scene="clearNight"] {
+  --bg-canvas: #F8F5FB;
+  --bg-header: rgba(248, 245, 251, 0.86);
+  --scene-grad-top: #F1EDFA;
+  --scene-grad-mid: #F8F5FB;
+  --scene-grad-bottom: #F5EFFA;
+  --scene-glow-1: rgba(15, 118, 110, 0.075);
+  --scene-glow-2: rgba(167, 139, 250, 0.11);
+  --scene-glow-3: rgba(217, 119, 6, 0.055);
+  --section-tint: rgba(139, 92, 246, 0.038);
+}
+
+:root[data-scene="dawn"] {
+  --bg-canvas: #FCF7F2;
+  --bg-header: rgba(252, 247, 242, 0.86);
+  --bg-subtle: #F7EDF4;
+  --border-hairline: #E4D4DF;
+  --scene-grad-top: #FDF1F6;
+  --scene-grad-mid: #FCF7F2;
+  --scene-grad-bottom: #FBF1E6;
+  --scene-glow-1: rgba(219, 39, 119, 0.065);
+  --scene-glow-2: rgba(245, 158, 11, 0.085);
+  --scene-glow-3: rgba(15, 118, 110, 0.06);
+  --section-tint: rgba(219, 39, 119, 0.028);
+}
+
+/* ============================================================================
+   DARK THEME — Sampled from the pixel art studio (deep navy, lavender, dusk
+   pink, warm amber shelf light, and teal monitor glow)
+   ============================================================================ */
 .dark {
-  --bg-canvas: #131E30;
-  --bg-header: rgba(19, 30, 48, 0.88);
-  --bg-surface: #1B2940;
-  --bg-subtle: #152236;
-  --border-hairline: #2E4263;
-  --text-primary: #F4F7FB;
-  --text-secondary: #C4D0E0;
-  --text-muted: #8FA3BF;
-  --accent-cyan: #38BDF8;
-  --accent-cyan-hover: #7DD3FC;
-  --accent-cyan-ink: #0D1117;
-  --accent-amber: #F59E0B;
-  --scroll-track: #131E30;
-  --scroll-thumb: #2E4263;
-  --scroll-thumb-hover: #3E5882;
+  --bg-canvas: #0E1324;
+  --bg-header: rgba(14, 19, 36, 0.84);
+  --bg-surface: #161E34;
+  --bg-subtle: #12192D;
+  --border-hairline: #2C3759;
+  --text-primary: #F4F3FB;
+  --text-secondary: #CBC8DF;
+  --text-muted: #9392B3;
+  --accent-cyan: #2DD4BF;
+  --accent-cyan-hover: #5EEAD4;
+  --accent-cyan-ink: #0B1220;
+  --accent-amber: #F5B041;
+  --scroll-track: #0E1324;
+  --scroll-thumb: #2C3759;
+  --scroll-thumb-hover: #42517D;
+
+  --scene-grad-top: #0C1224;
+  --scene-grad-mid: #10172C;
+  --scene-grad-bottom: #14172E;
+  --scene-glow-1: rgba(45, 212, 191, 0.12);
+  --scene-glow-2: rgba(129, 140, 248, 0.09);
+  --scene-glow-3: rgba(245, 176, 65, 0.075);
+  --section-tint: rgba(255, 255, 255, 0.022);
+}
+
+.dark[data-scene="clearNight"] {
+  --bg-canvas: #12152C;
+  --bg-header: rgba(18, 21, 44, 0.84);
+  --bg-surface: #1A1F3D;
+  --bg-subtle: #151934;
+  --border-hairline: #343C66;
+  --accent-cyan: #38D9C5;
+  --accent-cyan-hover: #70EAD8;
+  --accent-amber: #F7B955;
+
+  --scene-grad-top: #121530;
+  --scene-grad-mid: #161834;
+  --scene-grad-bottom: #1A1935;
+  --scene-glow-1: rgba(56, 217, 197, 0.11);
+  --scene-glow-2: rgba(167, 139, 250, 0.14);
+  --scene-glow-3: rgba(247, 185, 85, 0.085);
+  --section-tint: rgba(167, 139, 250, 0.032);
+}
+
+.dark[data-scene="dawn"] {
+  --bg-canvas: #1B162C;
+  --bg-header: rgba(27, 22, 44, 0.84);
+  --bg-surface: #251E39;
+  --bg-subtle: #1F1932;
+  --border-hairline: #443761;
+  --accent-cyan: #5EEAD4;
+  --accent-cyan-hover: #99F6E4;
+  --accent-amber: #FBBF24;
+
+  --scene-grad-top: #231934;
+  --scene-grad-mid: #1D172F;
+  --scene-grad-bottom: #1A1629;
+  --scene-glow-1: rgba(244, 114, 182, 0.15);
+  --scene-glow-2: rgba(251, 191, 36, 0.12);
+  --scene-glow-3: rgba(94, 234, 212, 0.09);
+  --section-tint: rgba(244, 114, 182, 0.032);
+}
+
+:root {
+  transition:
+    --bg-canvas 4.5s ease-in-out,
+    --scene-grad-top 4.5s ease-in-out,
+    --scene-grad-mid 4.5s ease-in-out,
+    --scene-grad-bottom 4.5s ease-in-out,
+    --scene-glow-1 4.5s ease-in-out,
+    --scene-glow-2 4.5s ease-in-out,
+    --scene-glow-3 4.5s ease-in-out,
+    --section-tint 4.5s ease-in-out;
 }
 
 @layer base {
@@ -52,17 +200,21 @@
 
   body {
     overflow-x: hidden;
+    min-height: 100vh;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    /* Continuous full-page atmospheric gradient spanning hero through footer */
     background-image:
-      radial-gradient(ellipse 75% 45% at 15% 0%, rgba(2, 132, 199, 0.08), transparent 70%),
-      radial-gradient(ellipse 60% 40% at 88% 8%, rgba(180, 83, 9, 0.06), transparent 70%);
-  }
-
-  .dark body {
-    background-image:
-      radial-gradient(ellipse 75% 45% at 15% 0%, rgba(56, 189, 248, 0.10), transparent 70%),
-      radial-gradient(ellipse 60% 40% at 88% 8%, rgba(245, 158, 11, 0.08), transparent 70%);
+      radial-gradient(ellipse 72% 34% at 14% 8%, var(--scene-glow-1), transparent 70%),
+      radial-gradient(ellipse 68% 36% at 86% 46%, var(--scene-glow-2), transparent 72%),
+      radial-gradient(ellipse 70% 34% at 24% 86%, var(--scene-glow-3), transparent 72%),
+      linear-gradient(
+        180deg,
+        var(--scene-grad-top) 0%,
+        var(--scene-grad-mid) 48%,
+        var(--scene-grad-bottom) 100%
+      );
+    transition: background-color 4.5s ease-in-out, color 0.25s ease;
   }
 
   img {
@@ -155,6 +307,11 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  :root,
+  body {
+    transition: none !important;
   }
 
   .animate-pixel-steam,

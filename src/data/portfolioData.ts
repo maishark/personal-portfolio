@@ -81,10 +81,10 @@ export const PORTFOLIO_PROFILE = {
   location: 'Dhaka, Bangladesh',
   email: 'maishazm16@gmail.com',
   phone: '+880 1795 380453',
-  cvPdfPath: '/assets/media/Maisha_Tasnim_CV__3__2e2382e6.pdf',
+  cvPdfPath: '/assets/media/CV-Maisha_Tasnim.pdf',
   cvPreviewPages: [
-    '/assets/media/cv_page_1.png',
-    '/assets/media/cv_page_2.png',
+    '/assets/media/cv-page1.png',
+    '/assets/media/cv-page2.png',
   ],
   socials: {
     linkedin: 'https://www.linkedin.com/in/maisha-tasnim-b507a82b1',
@@ -99,7 +99,7 @@ export const EXPERIENCES: ExperienceItem[] = [
     role: 'Adjunct Faculty (Contractual), CSE Department',
     organization: 'BRAC University',
     department: 'Department of Computer Science and Engineering',
-    period: 'Jun 2026 – Sep 2026',
+    period: 'July 2026 – Oct 2026',
     location: 'Dhaka, Bangladesh',
     coverPhoto: '/assets/media/brac1.jpeg',
     summary:

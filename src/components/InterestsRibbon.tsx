@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ExternalLink, X } from 'lucide-react';
 import { INTERESTS_ITEMS, InterestItem } from '../data/portfolioData';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { useScrollVelocity } from '../hooks/useScrollVelocity';
 import { PhotoGallerySlots } from './PhotoGallerySlots';
+import { Section } from './Section';
 
 const InterestMotif: React.FC<{ motif: InterestItem['motif'] }> = ({ motif }) => {
   switch (motif) {
@@ -70,42 +73,34 @@ const InterestMotif: React.FC<{ motif: InterestItem['motif'] }> = ({ motif }) =>
 export const InterestsRibbon: React.FC = () => {
   const row1Ref = useRef<HTMLDivElement | null>(null);
   const row2Ref = useRef<HTMLDivElement | null>(null);
-  const sectionRef = useRef<HTMLElement | null>(null);
 
   const offset1Ref = useRef(0);
   const offset2Ref = useRef(0);
   const scrollBoostRef = useRef(0);
   const mouseBoostRef = useRef(0);
   const pausedRowRef = useRef<1 | 2 | null>(null);
-  const lastScrollYRef = useRef(0);
   const lastMouseXRef = useRef<number | null>(null);
 
   const [selectedInterest, setSelectedInterest] = useState<InterestItem | null>(null);
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
 
   const row1Items = INTERESTS_ITEMS.slice(0, 3);
   const row2Items = INTERESTS_ITEMS.slice(3, 6);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+  // Shared single passive scroll listener boosts ribbon speed harmoniously with the page scroll
+  useScrollVelocity(
+    ({ deltaY }) => {
+      scrollBoostRef.current = Math.max(
+        -4.5,
+        Math.min(4.5, scrollBoostRef.current + deltaY * 0.04),
+      );
+    },
+    !reducedMotion,
+  );
 
   useEffect(() => {
     if (reducedMotion) return;
-
-    lastScrollYRef.current = window.scrollY;
-    const onScroll = () => {
-      const dy = window.scrollY - lastScrollYRef.current;
-      lastScrollYRef.current = window.scrollY;
-      scrollBoostRef.current = Math.max(-4.5, Math.min(4.5, scrollBoostRef.current + dy * 0.04));
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -152,7 +147,6 @@ export const InterestsRibbon: React.FC = () => {
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
     };
   }, [reducedMotion]);
 
@@ -258,32 +252,20 @@ export const InterestsRibbon: React.FC = () => {
   };
 
   return (
-    <section
-      id="interests"
-      ref={sectionRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      aria-labelledby="interests-heading"
-      className="py-20 sm:py-24 border-t border-[var(--border-hairline)] overflow-hidden transition-colors duration-200"
-    >
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 mb-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs text-[var(--accent-amber)] mb-2">
-              05. Interests &amp; Creative Life
-            </p>
-            <h2
-              id="interests-heading"
-              className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]"
-            >
-              Beyond the Terminal
-            </h2>
-          </div>
-          <p className="text-sm text-[var(--text-muted)] max-w-md">
-            My interests and what I&apos;m up to beyond code.
-          </p>
-        </div>
-      </div>
+    <>
+      <Section
+        id="interests"
+        ariaLabelledBy="interests-heading"
+        eyebrow="05. Interests & Creative Life"
+        eyebrowAccent="amber"
+        title="Beyond the Terminal"
+        titleId="interests-heading"
+        subtitle="My interests and what I'm up to beyond code."
+        fullBleed
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        className="overflow-hidden"
+      >
 
       <div className="space-y-5">
         <div
@@ -321,7 +303,8 @@ export const InterestsRibbon: React.FC = () => {
             ).map((item, idx) => renderCard(item, `r2-${item.id}-${idx}`))}
           </div>
         </div>
-      </div>
+        </div>
+      </Section>
 
       {selectedInterest && (
         <div
@@ -371,6 +354,6 @@ export const InterestsRibbon: React.FC = () => {
           </div>
         </div>
       )}
-    </section>
+    </>
   );
 };

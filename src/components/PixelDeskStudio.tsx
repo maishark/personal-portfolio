@@ -8,6 +8,7 @@ import {
   SCENE_CYCLE_ORDER,
   ScenePhaseId,
 } from '../data/deskStates';
+import {useScene} from '../context/SceneContext';
 import {usePrefersReducedMotion} from '../hooks/usePrefersReducedMotion';
 import {
   playDeskSound,
@@ -45,10 +46,31 @@ export function PixelDeskStudio() {
   const lastPointerTypeRef = useRef<string>('mouse');
   const lastSoundStateRef = useRef<DeskStateId>('default');
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const bgParallaxRef = useRef<HTMLDivElement | null>(null);
+  const fgParallaxRef = useRef<HTMLDivElement | null>(null);
+  const parallaxTargetRef = useRef({ x: 0, y: 0 });
+  const parallaxCurrentRef = useRef({ x: 0, y: 0 });
+  const parallaxRafRef = useRef(0);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
+
   const activeState: DeskStateId =
     hoveredState ?? keyboardFocusedState ?? touchPinnedState ?? 'default';
 
   const currentScene: ScenePhaseId = SCENE_CYCLE_ORDER[cycleIndex] ?? 'rainyNight';
+  const {setScene} = useScene();
+
+  useEffect(() => {
+    setScene(currentScene);
+  }, [currentScene, setScene]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)');
+    const update = () => setIsCoarsePointer(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const activeConfig = useMemo(
     () => DESK_STATES.find((s) => s.id === activeState) ?? DESK_STATES[0],
@@ -361,10 +383,95 @@ export function PixelDeskStudio() {
     triggerSound(activeState);
   }, [activeState, triggerSound]);
 
+  const parallaxEnabled = !reducedMotion && !isCoarsePointer;
+
+  const applyParallax = useCallback((nx: number, ny: number) => {
+    const bg = bgParallaxRef.current;
+    const fg = fgParallaxRef.current;
+    if (bg) {
+      const bx = (nx * 2.5).toFixed(2);
+      const by = (ny * 2.5).toFixed(2);
+      bg.style.transform = `translate3d(${bx}px, ${by}px, 0) scale(1.022)`;
+    }
+    if (fg) {
+      const fx = (nx * 5.5).toFixed(2);
+      const fy = (ny * 5.5).toFixed(2);
+      fg.style.transform = `translate3d(${fx}px, ${fy}px, 0) scale(1.022)`;
+    }
+  }, []);
+
+  const stepParallax = useCallback(() => {
+    const target = parallaxTargetRef.current;
+    const current = parallaxCurrentRef.current;
+    const dx = target.x - current.x;
+    const dy = target.y - current.y;
+
+    if (Math.abs(dx) < 0.008 && Math.abs(dy) < 0.008) {
+      current.x = target.x;
+      current.y = target.y;
+      applyParallax(current.x, current.y);
+      parallaxRafRef.current = 0;
+      return;
+    }
+
+    current.x += dx * 0.14;
+    current.y += dy * 0.14;
+    applyParallax(current.x, current.y);
+    parallaxRafRef.current = window.requestAnimationFrame(stepParallax);
+  }, [applyParallax]);
+
+  const scheduleParallax = useCallback(() => {
+    if (!parallaxEnabled || parallaxRafRef.current !== 0) return;
+    parallaxRafRef.current = window.requestAnimationFrame(stepParallax);
+  }, [parallaxEnabled, stepParallax]);
+
+  useEffect(() => {
+    if (!parallaxEnabled) {
+      if (parallaxRafRef.current !== 0) {
+        window.cancelAnimationFrame(parallaxRafRef.current);
+        parallaxRafRef.current = 0;
+      }
+      parallaxTargetRef.current = { x: 0, y: 0 };
+      parallaxCurrentRef.current = { x: 0, y: 0 };
+      if (bgParallaxRef.current) {
+        bgParallaxRef.current.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+      }
+      if (fgParallaxRef.current) {
+        fgParallaxRef.current.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+      }
+    }
+  }, [parallaxEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (parallaxRafRef.current !== 0) {
+        window.cancelAnimationFrame(parallaxRafRef.current);
+      }
+    };
+  }, []);
+
+  const handleStageMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!parallaxEnabled || lastPointerTypeRef.current === 'touch') return;
+      const rect = stageRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      parallaxTargetRef.current = {
+        x: Math.max(-1, Math.min(1, nx)),
+        y: Math.max(-1, Math.min(1, ny)),
+      };
+      scheduleParallax();
+    },
+    [parallaxEnabled, scheduleParallax]
+  );
+
   const handleStageMouseLeave = useCallback(() => {
     setHoveredState(null);
     setMouseClicked(false);
-  }, []);
+    parallaxTargetRef.current = { x: 0, y: 0 };
+    scheduleParallax();
+  }, [scheduleParallax]);
 
   const toggleSound = () => {
     setSoundEnabled((prev) => !prev);
@@ -451,8 +558,19 @@ export function PixelDeskStudio() {
       </div>
 
       <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-4 -z-10 rounded-3xl blur-3xl transition-colors duration-[4500ms] ease-in-out"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 75% at 50% 48%, var(--scene-glow-1), var(--scene-glow-2) 55%, transparent 80%)',
+        }}
+      />
+
+      <div
+        ref={stageRef}
+        onMouseMove={handleStageMouseMove}
         onMouseLeave={handleStageMouseLeave}
-        className="relative aspect-[896/1200] w-full max-w-[460px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] shadow-xl dark:shadow-2xl bg-[#132134]"
+        className="relative aspect-[896/1200] w-full max-w-[560px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] shadow-xl dark:shadow-2xl bg-[#132134]"
       >
         {/* Volume Toggle Button */}
         <button
@@ -466,8 +584,8 @@ export function PixelDeskStudio() {
           onClick={toggleSound}
           className={`absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
             soundEnabled
-              ? 'border-[#38BDF8]/70 bg-[#0D1117]/80 text-[#38BDF8]'
-              : 'border-[#30363D]/90 bg-[#0D1117]/75 text-[#C9D1D9] hover:border-[#8B949E] hover:text-[#F0F6FC]'
+              ? 'border-[var(--accent-cyan)]/70 bg-[#0E1324]/80 text-[var(--accent-cyan)]'
+              : 'border-[#30363D]/90 bg-[#0E1324]/75 text-[#CBD5E1] hover:border-[#94A3B8] hover:text-[#F8FAFC]'
           }`}
         >
           {soundEnabled ? (
@@ -477,244 +595,287 @@ export function PixelDeskStudio() {
           )}
         </button>
 
-        {/* Layer 0: Persistent Rainy Night Base (static-src pair for zero decode glitch) */}
-        <img
-          src={SCENE_BASE_FRAMES.rainyNight.typingA}
-          alt={activeState === 'default' && currentScene === 'rainyNight' ? activeConfig.altText : ''}
-          aria-hidden={currentScene !== 'rainyNight' || activeState !== 'default'}
-          referrerPolicy="no-referrer"
-          decoding="sync"
-          fetchPriority="high"
-          className="pixelated absolute inset-0 z-0 h-full w-full select-none object-cover"
-          draggable={false}
-        />
-        <img
-          src={SCENE_BASE_FRAMES.rainyNight.typingB}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          decoding="async"
-          className={`pixelated pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover ${
-            showRainyTypingB ? 'opacity-100' : 'opacity-0'
-          }`}
-          draggable={false}
-        />
-
-        {/* Layer 1: Persistent Clear Night Layer + Nested Typing Hands Canvas (fades cleanly under Dawn!) */}
+        {/* Background / Room Base Layers (subtle parallax ±3.5px) */}
         <div
-          aria-hidden={currentScene !== 'clearNight' || activeState !== 'default'}
-          className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-[4500ms] ease-in-out ${
-            showClearNightLayer ? 'opacity-100' : 'opacity-0'
-          }`}
+          ref={bgParallaxRef}
+          className="pointer-events-none absolute inset-0 will-change-transform"
+          style={{
+            transform: parallaxEnabled
+              ? 'translate3d(0px, 0px, 0) scale(1.022)'
+              : 'translate3d(0px, 0px, 0) scale(1)',
+          }}
         >
+          {/* Layer 0: Persistent Rainy Night Base (static-src pair for zero decode glitch) */}
           <img
-            src={SCENE_BASE_FRAMES.clearNight.typingA}
-            alt={activeState === 'default' && currentScene === 'clearNight' ? activeConfig.altText : ''}
+            src={SCENE_BASE_FRAMES.rainyNight.typingA}
+            alt={activeState === 'default' && currentScene === 'rainyNight' ? activeConfig.altText : ''}
+            aria-hidden={currentScene !== 'rainyNight' || activeState !== 'default'}
             referrerPolicy="no-referrer"
-            decoding="async"
-            className="pixelated h-full w-full select-none object-cover"
+            decoding="sync"
+            fetchPriority="high"
+            className="pixelated absolute inset-0 z-0 h-full w-full select-none object-cover"
             draggable={false}
           />
-          <canvas
-            ref={clearNightHandsCanvasRef}
-            aria-hidden="true"
-            className="pixelated absolute inset-0 h-full w-full"
-          />
-        </div>
-
-        {/* Layer 2: Persistent Dawn Coding Layer + Nested Hands-Only Canvas (face & bookshelf remain rock solid!) */}
-        <div
-          aria-hidden={currentScene !== 'dawn' || activeState !== 'default'}
-          className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-[4500ms] ease-in-out ${
-            showDawnLayer ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
           <img
-            src={SCENE_BASE_FRAMES.dawn.typingA}
-            alt={activeState === 'default' && currentScene === 'dawn' ? activeConfig.altText : ''}
+            src={SCENE_BASE_FRAMES.rainyNight.typingB}
+            alt=""
+            aria-hidden="true"
             referrerPolicy="no-referrer"
             decoding="async"
-            className="pixelated h-full w-full select-none object-cover"
+            className={`pixelated pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover ${
+              showRainyTypingB ? 'opacity-100' : 'opacity-0'
+            }`}
             draggable={false}
           />
-          <canvas
-            ref={dawnHandsCanvasRef}
-            aria-hidden="true"
-            className="pixelated absolute inset-0 h-full w-full"
-          />
-        </div>
 
-        {/* Layer 3: Subtle Cyan Monitor Typing, Neural Pulses & Eye Blink during Coding */}
-        {activeState === 'default' && !reducedMotion && (
-          <canvas
-            ref={monitorCanvasRef}
-            aria-hidden="true"
-            className="pixelated pointer-events-none absolute inset-0 z-[3] h-full w-full"
-          />
-        )}
-
-        {/* Layer 4: Pre-Mounted GPU-Hot Interactive Pose Stack (mounted once idle or interacted with) */}
-        {(interactiveStackReady || activeState !== 'default') &&
-          interactivePoseUrls.map((url) => {
-            const isCurrentPose = interactivePoseSrc === url;
-            return (
-              <img
-                key={url}
-                src={url}
-                alt={isCurrentPose ? activeConfig.altText : ''}
-                aria-hidden={!isCurrentPose}
-                referrerPolicy="no-referrer"
-                decoding="async"
-                className={`pixelated pointer-events-none absolute inset-0 z-[4] h-full w-full select-none object-cover ${
-                  isCurrentPose ? 'opacity-100' : 'opacity-0'
-                }`}
-                draggable={false}
-              />
-            );
-          })}
-
-        {/* Coffee Steam Effect */}
-        {!reducedMotion && activeState === 'coffee' && (
+          {/* Layer 1: Persistent Clear Night Layer + Nested Typing Hands Canvas (fades cleanly under Dawn!) */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[54%] top-[33%] z-10 h-[15%] w-[10%]"
+            aria-hidden={currentScene !== 'clearNight' || activeState !== 'default'}
+            className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-[4500ms] ease-in-out ${
+              showClearNightLayer ? 'opacity-100' : 'opacity-0'
+            }`}
           >
-            <span
-              className="animate-pixel-steam absolute bottom-0 left-[22%] h-2 w-2 bg-[#E2E8F0]/60"
-              style={{animationDelay: '0ms'}}
+            <img
+              src={SCENE_BASE_FRAMES.clearNight.typingA}
+              alt={activeState === 'default' && currentScene === 'clearNight' ? activeConfig.altText : ''}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="pixelated h-full w-full select-none object-cover"
+              draggable={false}
             />
-            <span
-              className="animate-pixel-steam absolute bottom-1 left-[52%] h-1.5 w-1.5 bg-[#38BDF8]/50"
-              style={{animationDelay: '750ms'}}
-            />
-            <span
-              className="animate-pixel-steam absolute bottom-0 left-[38%] h-2 w-2 bg-[#F0F6FC]/55"
-              style={{animationDelay: '1450ms'}}
+            <canvas
+              ref={clearNightHandsCanvasRef}
+              aria-hidden="true"
+              className="pixelated absolute inset-0 h-full w-full"
             />
           </div>
-        )}
 
-        {/* Notebook Soft Page Glow */}
-        {!reducedMotion && activeState === 'notebook' && (
+          {/* Layer 2: Persistent Dawn Coding Layer + Nested Hands-Only Canvas (face & bookshelf remain rock solid!) */}
           <div
-            aria-hidden="true"
-            className="animate-soft-glow pointer-events-none absolute left-[44%] top-[53%] z-10 h-[15%] w-[20%] rounded-full"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0) 70%)',
-            }}
-          />
-        )}
+            aria-hidden={currentScene !== 'dawn' || activeState !== 'default'}
+            className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-[4500ms] ease-in-out ${
+              showDawnLayer ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <img
+              src={SCENE_BASE_FRAMES.dawn.typingA}
+              alt={activeState === 'default' && currentScene === 'dawn' ? activeConfig.altText : ''}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="pixelated h-full w-full select-none object-cover"
+              draggable={false}
+            />
+            <canvas
+              ref={dawnHandsCanvasRef}
+              aria-hidden="true"
+              className="pixelated absolute inset-0 h-full w-full"
+            />
+          </div>
 
-        {/* Desk Lamp Warm Amber Lighting Shift */}
-        {!reducedMotion && activeState === 'lamp' && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10"
-            style={{
-              background:
-                'radial-gradient(circle at 22% 58%, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0.06) 45%, transparent 75%)',
-            }}
-          />
-        )}
+          {/* Layer 3: Subtle Cyan Monitor Typing, Neural Pulses & Eye Blink during Coding */}
+          {activeState === 'default' && !reducedMotion && (
+            <canvas
+              ref={monitorCanvasRef}
+              aria-hidden="true"
+              className="pixelated pointer-events-none absolute inset-0 z-[3] h-full w-full"
+            />
+          )}
+        </div>
 
-        {/* Phone Screen Glow */}
-        {!reducedMotion && activeState === 'phone' && (
-          <div
-            aria-hidden="true"
-            className="animate-soft-glow pointer-events-none absolute left-[45%] top-[47%] z-10 h-[22%] w-[14%] rounded-full"
-            style={{
-              background:
-                phoneBeat === 1
-                  ? 'linear-gradient(180deg, rgba(244, 114, 182, 0.26) 0%, rgba(56, 189, 248, 0.08) 100%)'
-                  : 'linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.05) 100%)',
-              filter: 'blur(6px)',
-            }}
-          />
-        )}
+        {/* Foreground Layer + Interactive Hitboxes (synchronized parallax ±5.5px so hitboxes never drift) */}
+        <div
+          ref={fgParallaxRef}
+          className="absolute inset-0 z-[4] will-change-transform"
+          style={{
+            transform: parallaxEnabled
+              ? 'translate3d(0px, 0px, 0) scale(1.022)'
+              : 'translate3d(0px, 0px, 0) scale(1)',
+          }}
+        >
+          {/* Layer 4: Pre-Mounted GPU-Hot Interactive Pose Stack (mounted once idle or interacted with) */}
+          {(interactiveStackReady || activeState !== 'default') &&
+            interactivePoseUrls.map((url) => {
+              const isCurrentPose = interactivePoseSrc === url;
+              return (
+                <img
+                  key={url}
+                  src={url}
+                  alt={isCurrentPose ? activeConfig.altText : ''}
+                  aria-hidden={!isCurrentPose}
+                  referrerPolicy="no-referrer"
+                  decoding="async"
+                  className={`pixelated pointer-events-none absolute inset-0 z-[4] h-full w-full select-none object-cover ${
+                    isCurrentPose ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  draggable={false}
+                />
+              );
+            })}
 
-        {/* Interactive Desk Hitboxes */}
-        {interactiveStates.map((state) => {
-          const rect = state.hitbox!;
-          const isActive = activeState === state.id;
-
-          return (
-            <button
-              key={state.id}
-              type="button"
-              aria-label={
-                state.id === 'mouse'
-                  ? 'Desk Mouse: Hover to hold mouse, click to click mouse'
-                  : state.id === 'chair'
-                    ? 'Chair: Hover or click to lean back and rest'
-                    : `${state.objectName}: ${state.announcement}`
-              }
-              aria-pressed={isActive}
-              onPointerDown={(e) => {
-                lastPointerTypeRef.current = e.pointerType;
-              }}
-              onMouseEnter={() => {
-                setTouchPinnedState(null);
-                setHoveredState(state.id);
-              }}
-              onMouseLeave={() => {
-                setHoveredState((prev) => (prev === state.id ? null : prev));
-                if (state.id === 'mouse') {
-                  setMouseClicked(false);
-                }
-              }}
-              onFocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible')) {
-                  setKeyboardFocusedState(state.id);
-                }
-              }}
-              onBlur={() => {
-                setKeyboardFocusedState((prev) => (prev === state.id ? null : prev));
-                if (state.id === 'mouse') {
-                  setMouseClicked(false);
-                }
-              }}
-              onClick={() => {
-                if (state.id === 'mouse') {
-                  setMouseClicked((prev) => !prev);
-                  if (lastPointerTypeRef.current === 'touch') {
-                    setTouchPinnedState('mouse');
-                  }
-                  if (soundEnabled) {
-                    playDeskSound('mouse');
-                  }
-                  return;
-                }
-                if (lastPointerTypeRef.current === 'touch') {
-                  setTouchPinnedState((prev) => (prev === state.id ? null : state.id));
-                }
-              }}
-              style={{
-                left: `${rect.left}%`,
-                top: `${rect.top}%`,
-                width: `${rect.width}%`,
-                height: `${rect.height}%`,
-              }}
-              className={`group absolute z-10 cursor-pointer rounded-md transition-colors duration-150 ${
-                isActive
-                  ? state.accent === 'amber'
-                    ? 'border border-[#F59E0B]/55 bg-[#F59E0B]/5'
-                    : 'border border-[#38BDF8]/55 bg-[#38BDF8]/5'
-                  : 'border border-transparent hover:border-[#38BDF8]/45 hover:bg-[#38BDF8]/5'
-              }`}
+          {/* Coffee Steam Effect */}
+          {!reducedMotion && activeState === 'coffee' && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[54%] top-[33%] z-10 h-[15%] w-[10%]"
             >
-              <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 rounded bg-[#0D1117]/90 px-2 py-0.5 font-mono text-[11px] font-medium text-[#F0F6FC] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 whitespace-nowrap">
-                {state.id === 'mouse'
-                  ? mouseClicked
-                    ? 'Click again'
-                    : 'Click Mouse'
-                  : state.id === 'chair'
-                    ? 'Lean Back'
-                    : state.objectName}
-              </span>
-            </button>
-          );
-        })}
+              <span
+                className="animate-pixel-steam absolute bottom-0 left-[22%] h-2 w-2 bg-[#E2E8F0]/60"
+                style={{animationDelay: '0ms'}}
+              />
+              <span
+                className="animate-pixel-steam absolute bottom-1 left-[52%] h-1.5 w-1.5 bg-[#38BDF8]/50"
+                style={{animationDelay: '750ms'}}
+              />
+              <span
+                className="animate-pixel-steam absolute bottom-0 left-[38%] h-2 w-2 bg-[#F0F6FC]/55"
+                style={{animationDelay: '1450ms'}}
+              />
+            </div>
+          )}
+
+          {/* Notebook Soft Page Glow */}
+          {!reducedMotion && activeState === 'notebook' && (
+            <div
+              aria-hidden="true"
+              className="animate-soft-glow pointer-events-none absolute left-[44%] top-[53%] z-10 h-[15%] w-[20%] rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0) 70%)',
+              }}
+            />
+          )}
+
+          {/* Desk Lamp Warm Amber Lighting Shift */}
+          {!reducedMotion && activeState === 'lamp' && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10"
+              style={{
+                background:
+                  'radial-gradient(circle at 22% 58%, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0.06) 45%, transparent 75%)',
+              }}
+            />
+          )}
+
+          {/* Phone Screen Glow */}
+          {!reducedMotion && activeState === 'phone' && (
+            <div
+              aria-hidden="true"
+              className="animate-soft-glow pointer-events-none absolute left-[45%] top-[47%] z-10 h-[22%] w-[14%] rounded-full"
+              style={{
+                background:
+                  phoneBeat === 1
+                    ? 'linear-gradient(180deg, rgba(244, 114, 182, 0.26) 0%, rgba(56, 189, 248, 0.08) 100%)'
+                    : 'linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.05) 100%)',
+                filter: 'blur(6px)',
+              }}
+            />
+          )}
+
+          {/* Interactive Desk Hitboxes */}
+          {interactiveStates.map((state) => {
+            const rect = state.hitbox!;
+            const isActive = activeState === state.id;
+
+            return (
+              <button
+                key={state.id}
+                type="button"
+                aria-label={
+                  state.id === 'mouse'
+                    ? 'Desk Mouse: Hover to hold mouse, click to click mouse'
+                    : state.id === 'chair'
+                      ? 'Chair: Hover or click to lean back and rest'
+                      : `${state.objectName}: ${state.announcement}`
+                }
+                aria-pressed={isActive}
+                onPointerDown={(e) => {
+                  lastPointerTypeRef.current = e.pointerType;
+                }}
+                onMouseEnter={() => {
+                  setTouchPinnedState(null);
+                  setHoveredState(state.id);
+                }}
+                onMouseLeave={() => {
+                  setHoveredState((prev) => (prev === state.id ? null : prev));
+                  if (state.id === 'mouse') {
+                    setMouseClicked(false);
+                  }
+                }}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) {
+                    setKeyboardFocusedState(state.id);
+                  }
+                }}
+                onBlur={() => {
+                  setKeyboardFocusedState((prev) => (prev === state.id ? null : prev));
+                  if (state.id === 'mouse') {
+                    setMouseClicked(false);
+                  }
+                }}
+                onClick={() => {
+                  if (state.id === 'mouse') {
+                    setMouseClicked((prev) => !prev);
+                    if (lastPointerTypeRef.current === 'touch') {
+                      setTouchPinnedState('mouse');
+                    }
+                    if (soundEnabled) {
+                      playDeskSound('mouse');
+                    }
+                    return;
+                  }
+                  if (lastPointerTypeRef.current === 'touch') {
+                    setTouchPinnedState((prev) => (prev === state.id ? null : state.id));
+                  }
+                }}
+                style={{
+                  left: `${rect.left}%`,
+                  top: `${rect.top}%`,
+                  width: `${rect.width}%`,
+                  height: `${rect.height}%`,
+                }}
+                className={`group absolute z-10 cursor-pointer rounded-md transition-colors duration-150 ${
+                  isActive
+                    ? state.accent === 'amber'
+                      ? 'border border-[#F59E0B]/55 bg-[#F59E0B]/5'
+                      : 'border border-[#38BDF8]/55 bg-[#38BDF8]/5'
+                    : 'border border-transparent hover:border-[#38BDF8]/45 hover:bg-[#38BDF8]/5'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-3 w-3 items-center justify-center"
+                >
+                  {!reducedMotion && !isActive && (
+                    <span
+                      className={`absolute inline-flex h-full w-full rounded-full opacity-55 animate-ping ${
+                        state.accent === 'amber'
+                          ? 'bg-[var(--accent-amber)]'
+                          : 'bg-[var(--accent-cyan)]'
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`relative inline-flex h-1.5 w-1.5 rounded-full shadow-sm transition-transform duration-150 group-hover:scale-125 group-focus-visible:scale-125 ${
+                      state.accent === 'amber'
+                        ? 'bg-[var(--accent-amber)]'
+                        : 'bg-[var(--accent-cyan)]'
+                    } ${isActive ? 'opacity-95 scale-125' : 'opacity-80'}`}
+                  />
+                </span>
+                <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 rounded bg-[#0E1324]/90 px-2 py-0.5 font-mono text-[11px] font-medium text-[#F4F3FB] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 whitespace-nowrap">
+                  {state.id === 'mouse'
+                    ? mouseClicked
+                      ? 'Click again'
+                      : 'Click Mouse'
+                    : state.id === 'chair'
+                      ? 'Lean Back'
+                      : state.objectName}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

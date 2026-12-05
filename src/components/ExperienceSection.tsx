@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Briefcase, MapPin, X, Images } from 'lucide-react';
 import { EXPERIENCES, ExperienceItem } from '../data/portfolioData';
 import { PhotoGallerySlots } from './PhotoGallerySlots';
+import { Section } from './Section';
 
 export const ExperienceSection: React.FC = () => {
   const [selectedExp, setSelectedExp] = useState<ExperienceItem | null>(null);
@@ -17,29 +18,30 @@ export const ExperienceSection: React.FC = () => {
   }, [selectedExp]);
 
   return (
-    <section
-      id="experience"
-      aria-labelledby="experience-heading"
-      className="py-20 sm:py-24 border-t border-[var(--border-hairline)] transition-colors duration-200"
-    >
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="mb-12">
-          <p className="font-mono text-xs text-[var(--accent-cyan)] mb-2">02. Experience</p>
-          <h2
-            id="experience-heading"
-            className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]"
-          >
-            Teaching &amp; Industry Product Work
-          </h2>
-        </div>
+    <>
+      <Section
+        id="experience"
+        ariaLabelledBy="experience-heading"
+        eyebrow="02. Experience"
+        title="Teaching & Industry Product Work"
+        titleId="experience-heading"
+        tinted
+      >
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="relative pl-6 sm:pl-10 space-y-8 sm:space-y-10">
+          <div
+            aria-hidden="true"
+            className="absolute left-[6px] sm:left-[10px] top-3 bottom-3 w-px bg-gradient-to-b from-[var(--accent-cyan)]/75 via-[var(--border-hairline)] to-[var(--accent-amber)]/75"
+          />
+
           {EXPERIENCES.map((exp, idx) => {
-            const accentColor = idx === 0 ? 'text-[var(--accent-cyan)]' : 'text-[var(--accent-amber)]';
-            const borderHover =
-              idx === 0
-                ? 'hover:border-[var(--accent-cyan)]/75'
-                : 'hover:border-[var(--accent-amber)]/75';
+            const isCyan = idx === 0;
+            const accentColor = isCyan
+              ? 'text-[var(--accent-cyan)]'
+              : 'text-[var(--accent-amber)]';
+            const dotClass = isCyan
+              ? 'bg-[var(--accent-cyan)] shadow-[0_0_0_4px_var(--bg-canvas)]'
+              : 'bg-[var(--accent-amber)] shadow-[0_0_0_4px_var(--bg-canvas)]';
             const showCover = Boolean(exp.coverPhoto) && !brokenCovers[exp.id];
             const insideCount = exp.gallerySlots.filter(
               (s) => Boolean(s.src) && s.src !== exp.coverPhoto,
@@ -47,71 +49,83 @@ export const ExperienceSection: React.FC = () => {
             const totalUniquePhotos = (exp.coverPhoto ? 1 : 0) + insideCount;
 
             return (
-              <button
-                key={exp.id}
-                type="button"
-                onClick={() => setSelectedExp(exp)}
-                className={`group text-left rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors duration-150 shadow-sm dark:shadow-none ${borderHover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-cyan)]`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
-                      <span className={accentColor}>{exp.period}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{exp.location}</span>
+              <div key={exp.id} className="relative">
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-[24px] sm:-left-[36px] top-5 w-3 h-3 rounded-full ${dotClass}`}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedExp(exp)}
+                  className="group w-full text-left rounded-xl p-4 sm:p-5 -m-2 sm:-m-3 hover:bg-[var(--bg-surface)]/60 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-cyan)]"
+                >
+                  <div
+                    className={`grid grid-cols-1 gap-5 items-center ${
+                      showCover ? 'md:grid-cols-[1fr_240px] lg:grid-cols-[1fr_280px]' : ''
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+                        <span className={accentColor}>{exp.period}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{exp.location}</span>
+                      </div>
+
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
+                            {exp.role}
+                          </h3>
+                          <ArrowUpRight
+                            className="w-4 h-4 mt-1 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-150 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p className="mt-0.5 text-sm font-medium text-[var(--text-secondary)]">
+                          {exp.organization}
+                          <span className="text-[var(--text-muted)]"> — {exp.department}</span>
+                        </p>
+                      </div>
+
+                      <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+                        {exp.summary}
+                      </p>
+
+                      <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <span className="font-mono text-xs text-[var(--text-muted)]">
+                          {exp.focusAreas.join(' · ')}
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap ${accentColor}`}>
+                          <Images className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{totalUniquePhotos} Photos &amp; Details</span>
+                        </span>
+                      </div>
                     </div>
-                    <ArrowUpRight
-                      className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-150 shrink-0"
-                      aria-hidden="true"
-                    />
+
+                    {showCover && (
+                      <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+                        <img
+                          src={exp.coverPhoto}
+                          alt={`${exp.role} at ${exp.organization}`}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setBrokenCovers((prev) => ({ ...prev, [exp.id]: true }))
+                          }
+                          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-200"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/45 via-transparent to-transparent" />
+                      </div>
+                    )}
                   </div>
-
-                  {showCover && (
-                    <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-                      <img
-                        src={exp.coverPhoto}
-                        alt={`${exp.role} at ${exp.organization}`}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setBrokenCovers((prev) => ({ ...prev, [exp.id]: true }))
-                        }
-                        className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-900/55 via-transparent to-transparent" />
-                    </div>
-                  )}
-
-                  <div>
-                    <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
-                      {exp.role}
-                    </h3>
-                    <p className="mt-1 text-sm font-medium text-[var(--text-secondary)]">
-                      {exp.organization}
-                      <span className="text-[var(--text-muted)]"> — {exp.department}</span>
-                    </p>
-                  </div>
-
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    {exp.summary}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-mono text-xs text-[var(--text-muted)] truncate">
-                    {exp.focusAreas.join(' · ')}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-cyan)] whitespace-nowrap shrink-0">
-                    <Images className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{totalUniquePhotos} Photos &amp; Details</span>
-                  </span>
-                </div>
-              </button>
+                </button>
+              </div>
             );
           })}
         </div>
-      </div>
+      </Section>
 
       {selectedExp && (
         <div
@@ -192,6 +206,6 @@ export const ExperienceSection: React.FC = () => {
           </div>
         </div>
       )}
-    </section>
+    </>
   );
 };

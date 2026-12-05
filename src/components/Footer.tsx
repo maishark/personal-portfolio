@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Copy, Github, Linkedin, Share2 } from 'lucide-react';
 import { PORTFOLIO_PROFILE } from '../data/portfolioData';
+import { Section } from './Section';
 
 export const Footer: React.FC = () => {
   const [copied, setCopied] = useState(false);
@@ -23,18 +24,22 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer
+    <Section
+      as="footer"
       id="contact"
-      aria-labelledby="contact-heading"
-      className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-16 sm:py-20 transition-colors duration-200"
+      ariaLabelledBy="contact-heading"
+      tinted
+      compact
+      className="py-16 sm:py-20"
     >
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-sm dark:shadow-none">
           <div className="space-y-3 max-w-xl">
-            <p className="font-mono text-xs text-[var(--accent-cyan)]">06. Contact</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-cyan)]">
+              06. Contact
+            </p>
             <h2
               id="contact-heading"
-              className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]"
+              className="text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-[-0.03em] text-[var(--text-primary)]"
             >
               Let&apos;s build something thoughtful.
             </h2>
@@ -112,7 +117,6 @@ export const Footer: React.FC = () => {
           </span>
           <span className="font-mono">© {new Date().getFullYear()} Maisha Tasnim</span>
         </div>
-      </div>
-    </footer>
+    </Section>
   );
 };

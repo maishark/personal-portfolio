@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://maishatasnim.vercel.app/sitemap.xml

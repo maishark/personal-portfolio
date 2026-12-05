@@ -1,14 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Figma, Github, Play, X } from 'lucide-react';
-import { PROJECTS, ProjectItem } from '../data/portfolioData';
+import { PORTFOLIO_PROFILE, PROJECTS, ProjectItem } from '../data/portfolioData';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { useScrollVelocity } from '../hooks/useScrollVelocity';
 import { PhotoGallerySlots } from './PhotoGallerySlots';
+import { Section } from './Section';
 
 const ProjectSchematic: React.FC<{ type: ProjectItem['diagramType'] }> = ({ type }) => {
   if (type === 'route') {
     return (
       <svg
         viewBox="0 0 320 120"
-        className="w-full h-36 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
+        className="w-full h-48 sm:h-52 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
         aria-hidden="true"
       >
         <g stroke="var(--border-hairline)" strokeWidth="1" opacity="0.6">
@@ -33,7 +36,7 @@ const ProjectSchematic: React.FC<{ type: ProjectItem['diagramType'] }> = ({ type
     return (
       <svg
         viewBox="0 0 320 120"
-        className="w-full h-36 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
+        className="w-full h-48 sm:h-52 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
         aria-hidden="true"
       >
         <path d="M 54 60 Q 112 22 170 60 Q 112 98 54 60 Z" fill="none" stroke="var(--accent-amber)" strokeWidth="2" />
@@ -47,115 +50,181 @@ const ProjectSchematic: React.FC<{ type: ProjectItem['diagramType'] }> = ({ type
       </svg>
     );
   }
-  if (type === 'style') {
-    return (
-      <svg
-        viewBox="0 0 320 120"
-        className="w-full h-36 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-        aria-hidden="true"
-      >
-        <rect x="34" y="22" width="64" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--border-hairline)" />
-        <rect x="128" y="18" width="64" height="84" rx="8" fill="var(--bg-surface)" stroke="var(--accent-cyan)" strokeWidth="1.5" />
-        <rect x="222" y="22" width="64" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--border-hairline)" />
-        <path d="M 102 60 L 122 60" stroke="var(--accent-cyan)" strokeWidth="1.5" />
-        <path d="M 198 60 L 218 60" stroke="var(--accent-amber)" strokeWidth="1.5" />
-        <circle cx="160" cy="48" r="12" fill="var(--accent-cyan)" fillOpacity="0.22" stroke="var(--accent-cyan)" />
-        <rect x="144" y="68" width="32" height="18" rx="4" fill="var(--accent-amber)" fillOpacity="0.22" stroke="var(--accent-amber)" />
-      </svg>
-    );
-  }
   return (
     <svg
       viewBox="0 0 320 120"
-      className="w-full h-36 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
+      className="w-full h-48 sm:h-52 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
       aria-hidden="true"
     >
-      <rect x="24" y="42" width="54" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--accent-cyan)" />
-      <rect x="108" y="20" width="68" height="30" rx="6" fill="var(--bg-surface)" stroke="var(--accent-amber)" />
-      <rect x="108" y="70" width="68" height="30" rx="6" fill="var(--bg-surface)" stroke="var(--accent-cyan)" />
-      <rect x="214" y="42" width="82" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--accent-amber)" />
-      <path d="M 78 56 L 108 35 M 78 64 L 108 85 M 176 35 L 214 56 M 176 85 L 214 64" stroke="var(--text-muted)" strokeWidth="1.5" />
-      <circle cx="93" cy="45" r="2.5" fill="var(--accent-amber)" />
-      <circle cx="195" cy="74" r="2.5" fill="var(--accent-cyan)" />
+      <rect x="34" y="22" width="64" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--border-hairline)" />
+      <rect x="128" y="18" width="64" height="84" rx="8" fill="var(--bg-surface)" stroke="var(--accent-cyan)" strokeWidth="1.5" />
+      <rect x="222" y="22" width="64" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--border-hairline)" />
+      <path d="M 102 60 L 122 60" stroke="var(--accent-cyan)" strokeWidth="1.5" />
+      <path d="M 198 60 L 218 60" stroke="var(--accent-amber)" strokeWidth="1.5" />
+      <circle cx="160" cy="48" r="12" fill="var(--accent-cyan)" fillOpacity="0.22" stroke="var(--accent-cyan)" />
+      <rect x="144" y="68" width="32" height="18" rx="4" fill="var(--accent-amber)" fillOpacity="0.22" stroke="var(--accent-amber)" />
     </svg>
   );
 };
+
+function getCoverObjectPosition(projectId: string): string {
+  if (projectId === 'proj-safe-route') return 'object-[50%_54%]';
+  if (projectId === 'proj-eye-chatbot') return 'object-[50%_62%]';
+  if (projectId === 'proj-styleswap') return 'object-[50%_58%]';
+  return 'object-center';
+}
 
 export const ProjectsSection: React.FC = () => {
   const outerRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+
+  const maxShiftRef = useRef(0);
+  const targetProgressRef = useRef(0);
+  const renderedProgressRef = useRef(0);
+  const lerpRafRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [maxShift, setMaxShift] = useState(0);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
   const [isDesktop, setIsDesktop] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const mqDesktop = window.matchMedia('(min-width: 1024px)');
-    const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updateMedia = () => {
       setIsDesktop(mqDesktop.matches);
-      setReducedMotion(mqMotion.matches);
     };
     updateMedia();
     mqDesktop.addEventListener('change', updateMedia);
-    mqMotion.addEventListener('change', updateMedia);
-    return () => {
-      mqDesktop.removeEventListener('change', updateMedia);
-      mqMotion.removeEventListener('change', updateMedia);
-    };
+    return () => mqDesktop.removeEventListener('change', updateMedia);
+  }, []);
+
+  const applyProgress = useCallback((progress: number) => {
+    const tr = trackRef.current;
+    const bar = progressBarRef.current;
+    const shift = progress * maxShiftRef.current;
+
+    if (tr) {
+      tr.style.transform = `translate3d(-${shift}px, 0, 0)`;
+
+      // Determine active project card index from rendered horizontal offset
+      let nextIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < PROJECTS.length; i += 1) {
+        const card = tr.children[i] as HTMLElement | undefined;
+        if (!card) continue;
+        const targetOffset = Math.min(maxShiftRef.current, card.offsetLeft);
+        const dist = Math.abs(shift - targetOffset);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nextIdx = i;
+        }
+      }
+      setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
+    }
+
+    if (bar) {
+      bar.style.transform = `scaleX(${Math.max(0.04, Math.min(1, progress))})`;
+    }
+  }, []);
+
+  const measure = useCallback(() => {
+    const track = trackRef.current;
+    if (!track || !track.parentElement) return;
+    const overflow = Math.max(0, track.scrollWidth - track.parentElement.clientWidth);
+    maxShiftRef.current = overflow;
+    setMaxShift((prev) => (prev === overflow ? prev : overflow));
   }, []);
 
   useEffect(() => {
-    const measure = () => {
-      const track = trackRef.current;
-      if (!track || !track.parentElement) return;
-      const overflow = Math.max(0, track.scrollWidth - track.parentElement.clientWidth);
-      setMaxShift(overflow);
-    };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && trackRef.current) {
+      observer = new ResizeObserver(() => measure());
+      observer.observe(trackRef.current);
+      if (trackRef.current.parentElement) {
+        observer.observe(trackRef.current.parentElement);
+      }
+    }
+
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [measure]);
+
+  const computeTargetProgress = useCallback((): number => {
+    const outer = outerRef.current;
+    if (!outer) return 0;
+    const rect = outer.getBoundingClientRect();
+    const scrollable = outer.offsetHeight - window.innerHeight;
+    if (scrollable <= 0) return 0;
+    return Math.max(0, Math.min(1, -rect.top / scrollable));
   }, []);
 
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!isDesktop || reducedMotion) {
-      if (track) track.style.transform = 'translate3d(0px, 0, 0)';
+  const stepLerp = useCallback(() => {
+    const target = targetProgressRef.current;
+    const current = renderedProgressRef.current;
+    const diff = target - current;
+
+    if (Math.abs(diff) < 0.0005) {
+      renderedProgressRef.current = target;
+      applyProgress(target);
+      lerpRafRef.current = 0;
       return;
     }
 
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const outer = outerRef.current;
-        const tr = trackRef.current;
-        if (!outer || !tr) return;
-        const rect = outer.getBoundingClientRect();
-        const scrollable = outer.offsetHeight - window.innerHeight;
-        if (scrollable <= 0) return;
-        const rawProgress = Math.max(0, Math.min(1, -rect.top / scrollable));
-        const shift = rawProgress * maxShift;
-        tr.style.transform = `translate3d(-${shift}px, 0, 0)`;
-        const idx = Math.min(
-          PROJECTS.length - 1,
-          Math.round(rawProgress * (PROJECTS.length - 1)),
-        );
-        setActiveIndex((prev) => (prev === idx ? prev : idx));
-      });
-    };
+    const next = current + diff * 0.12;
+    renderedProgressRef.current = next;
+    applyProgress(next);
+    lerpRafRef.current = window.requestAnimationFrame(stepLerp);
+  }, [applyProgress]);
 
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+  const startLerp = useCallback(() => {
+    if (lerpRafRef.current !== 0) return;
+    lerpRafRef.current = window.requestAnimationFrame(stepLerp);
+  }, [stepLerp]);
+
+  const desktopTrackActive = isDesktop && !reducedMotion;
+
+  useEffect(() => {
+    const tr = trackRef.current;
+    if (!desktopTrackActive) {
+      if (lerpRafRef.current !== 0) {
+        window.cancelAnimationFrame(lerpRafRef.current);
+        lerpRafRef.current = 0;
+      }
+      if (tr) tr.style.transform = 'translate3d(0px, 0, 0)';
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = 'scaleX(0.08)';
+      }
+      return;
+    }
+
+    const initial = computeTargetProgress();
+    targetProgressRef.current = initial;
+    renderedProgressRef.current = initial;
+    applyProgress(initial);
+
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll);
+      if (lerpRafRef.current !== 0) {
+        window.cancelAnimationFrame(lerpRafRef.current);
+        lerpRafRef.current = 0;
+      }
     };
-  }, [isDesktop, reducedMotion, maxShift]);
+  }, [desktopTrackActive, maxShift, computeTargetProgress, applyProgress]);
+
+  // Driven by the single shared passive scroll listener
+  useScrollVelocity(() => {
+    if (!desktopTrackActive) return;
+    targetProgressRef.current = computeTargetProgress();
+    startLerp();
+  }, desktopTrackActive);
 
   useEffect(() => {
     if (!selectedProject) return;
@@ -166,27 +235,54 @@ export const ProjectsSection: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedProject]);
 
+  const handleMobileScroll = () => {
+    if (desktopTrackActive) return;
+    const scroller = mobileScrollRef.current;
+    const tr = trackRef.current;
+    if (!scroller || !tr) return;
+    const maxScroll = Math.max(1, scroller.scrollWidth - scroller.clientWidth);
+    const ratio = Math.max(0, Math.min(1, scroller.scrollLeft / maxScroll));
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = `scaleX(${Math.max(0.08, ratio)})`;
+    }
+    let nextIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < PROJECTS.length; i += 1) {
+      const card = tr.children[i] as HTMLElement | undefined;
+      if (!card) continue;
+      const dist = Math.abs(scroller.scrollLeft - card.offsetLeft);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nextIdx = i;
+      }
+    }
+    setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
+  };
+
   const jumpToCard = (targetIdx: number) => {
     const clamped = Math.max(0, Math.min(PROJECTS.length - 1, targetIdx));
     setActiveIndex(clamped);
 
-    if (isDesktop && !reducedMotion && outerRef.current) {
+    const card = trackRef.current?.children[clamped] as HTMLElement | undefined;
+
+    if (desktopTrackActive && outerRef.current) {
       const outer = outerRef.current;
       const outerTop = outer.getBoundingClientRect().top + window.scrollY;
       const scrollable = Math.max(1, outer.offsetHeight - window.innerHeight);
-      const ratio = clamped / (PROJECTS.length - 1);
+      const targetShift = card
+        ? Math.min(maxShiftRef.current, card.offsetLeft)
+        : (clamped / Math.max(1, PROJECTS.length - 1)) * maxShiftRef.current;
+      const ratio = maxShiftRef.current > 0 ? targetShift / maxShiftRef.current : 0;
+
       window.scrollTo({
         top: outerTop + ratio * scrollable,
         behavior: 'smooth',
       });
-    } else if (mobileScrollRef.current) {
-      const child = mobileScrollRef.current.children[clamped] as HTMLElement | undefined;
-      if (child) {
-        mobileScrollRef.current.scrollTo({
-          left: child.offsetLeft,
-          behavior: 'smooth',
-        });
-      }
+    } else if (mobileScrollRef.current && card) {
+      mobileScrollRef.current.scrollTo({
+        left: card.offsetLeft,
+        behavior: 'smooth',
+      });
     }
   };
 
@@ -195,31 +291,30 @@ export const ProjectsSection: React.FC = () => {
       id="projects"
       ref={outerRef}
       aria-labelledby="projects-heading"
-      className={`relative border-t border-[var(--border-hairline)] transition-colors duration-200 ${
-        isDesktop && !reducedMotion ? 'lg:h-[185vh]' : 'py-20 sm:py-24'
+      style={
+        desktopTrackActive
+          ? { height: `calc(100vh + ${maxShift}px)` }
+          : undefined
+      }
+      className={`relative transition-colors duration-[4500ms] ease-in-out ${
+        desktopTrackActive ? '' : 'py-20 sm:py-24'
       }`}
     >
       <div
         className={`${
-          isDesktop && !reducedMotion
-            ? 'lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center lg:py-12'
+          desktopTrackActive
+            ? 'lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center lg:py-4'
             : ''
         }`}
       >
-        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="font-mono text-xs text-[var(--accent-cyan)] mb-2">
-                03. Projects
-              </p>
-              <h2
-                id="projects-heading"
-                className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]"
-              >
-                Selected Systems &amp; Research Builds
-              </h2>
-            </div>
-
+        <Section
+          as="div"
+          compact
+          eyebrow="03. Projects"
+          title="Selected Systems & Research Builds"
+          titleId="projects-heading"
+          className="w-full"
+          headerRight={
             <div className="flex items-center gap-3 shrink-0">
               <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                 0{activeIndex + 1} / 0{PROJECTS.length}
@@ -245,45 +340,59 @@ export const ProjectsSection: React.FC = () => {
                 </button>
               </div>
             </div>
+          }
+        >
+          {/* Track progress bar synced to rendered lerp progress */}
+          <div
+            aria-hidden="true"
+            className="h-[2px] w-full rounded-full bg-[var(--border-hairline)]/60 overflow-hidden mb-5 -mt-4"
+          >
+            <div
+              ref={progressBarRef}
+              className="h-full w-full origin-left bg-gradient-to-r from-[var(--accent-cyan)] to-[var(--accent-amber)] will-change-transform"
+              style={{ transform: 'scaleX(0.08)' }}
+            />
           </div>
 
           <div
             ref={mobileScrollRef}
+            onScroll={handleMobileScroll}
             className={`${
-              isDesktop && !reducedMotion
+              desktopTrackActive
                 ? 'overflow-hidden'
-                : 'overflow-x-auto no-scrollbar snap-x snap-mandatory'
+                : 'overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2'
             }`}
           >
             <div
               ref={trackRef}
-              className="flex gap-6 will-change-transform"
+              className="flex gap-5 sm:gap-6 will-change-transform items-stretch"
             >
               {PROJECTS.map((project, idx) => {
                 const isCyan = project.accent === 'cyan';
                 const hasCover = Boolean(project.coverPhoto) && !brokenCovers[project.id];
+                const objectPosClass = getCoverObjectPosition(project.id);
 
                 return (
                   <button
                     key={project.id}
                     type="button"
                     onClick={() => setSelectedProject(project)}
-                    className={`group snap-start shrink-0 w-[86vw] sm:w-[440px] lg:w-[470px] text-left rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex flex-col justify-between gap-5 transition-colors duration-150 shadow-sm dark:shadow-none ${
+                    className={`group snap-start shrink-0 w-[calc(100vw-2.5rem)] max-w-[340px] sm:max-w-none sm:w-[440px] lg:w-[460px] min-w-0 overflow-hidden text-left rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors duration-150 shadow-sm dark:shadow-none ${
                       isCyan
                         ? 'hover:border-[var(--accent-cyan)]/80'
                         : 'hover:border-[var(--accent-amber)]/80'
                     } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-cyan)]`}
                   >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
-                          <span className={isCyan ? 'text-[var(--accent-cyan)]' : 'text-[var(--accent-amber)]'}>
+                    <div className="w-full min-w-0 space-y-4">
+                      <div className="flex items-center justify-between gap-3 min-w-0">
+                        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] min-w-0">
+                          <span className={`shrink-0 ${isCyan ? 'text-[var(--accent-cyan)]' : 'text-[var(--accent-amber)]'}`}>
                             0{idx + 1}
                           </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{project.category}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{project.year}</span>
+                          <span aria-hidden="true" className="shrink-0">·</span>
+                          <span className="truncate">{project.category}</span>
+                          <span aria-hidden="true" className="shrink-0">·</span>
+                          <span className="shrink-0">{project.year}</span>
                         </div>
                         <ArrowUpRight
                           className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors shrink-0"
@@ -292,36 +401,37 @@ export const ProjectsSection: React.FC = () => {
                       </div>
 
                       {hasCover ? (
-                        <div className="relative h-40 w-full rounded-lg overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+                        <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
                           <img
                             src={project.coverPhoto}
                             alt={project.title}
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
+                            onLoad={measure}
                             onError={() =>
                               setBrokenCovers((prev) => ({ ...prev, [project.id]: true }))
                             }
-                            className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                            className={`w-full h-full object-cover ${objectPosClass} group-hover:scale-[1.02] transition-transform duration-300`}
                           />
                         </div>
                       ) : (
                         <ProjectSchematic type={project.diagramType} />
                       )}
 
-                      <div>
-                        <h3 className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+                      <div className="w-full min-w-0 space-y-2">
+                        <h3 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight leading-snug break-words">
                           {project.title}
                         </h3>
-                        <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-2 break-words">
                           {project.tagline}
                         </p>
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3">
-                      <span className="font-mono text-xs text-[var(--text-muted)] truncate">
-                        {project.stack.slice(0, 4).join(' · ')}
+                    <div className="w-full min-w-0 pt-3.5 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3">
+                      <span className="font-mono text-xs text-[var(--text-muted)] truncate min-w-0">
+                        {project.stack.slice(0, 3).join(' · ')}
                       </span>
                       <span
                         className={`font-mono text-xs whitespace-nowrap shrink-0 ${
@@ -342,9 +452,37 @@ export const ProjectsSection: React.FC = () => {
                   </button>
                 );
               })}
+
+              {/* End-of-track forward-looking card */}
+              <div className="snap-start shrink-0 w-[calc(100vw-2.5rem)] max-w-[340px] sm:max-w-none sm:w-[340px] lg:w-[360px] min-w-0 overflow-hidden rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)]/55 p-6 flex flex-col justify-between gap-6">
+                <div className="space-y-3 min-w-0">
+                  <p className="font-mono text-xs text-[var(--accent-amber)]">
+                    0{PROJECTS.length + 1} · Up Next
+                  </p>
+                  <h3 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                    Next project in progress...
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    Exploring applied AI systems, research prototypes, and full-stack product builds.
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-[var(--border-hairline)]/70 flex items-center justify-between">
+                  <a
+                    href={PORTFOLIO_PROFILE.socials.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 font-mono text-xs text-[var(--accent-cyan)] hover:text-[var(--accent-cyan-hover)] transition-colors"
+                  >
+                    <Github className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Follow updates on GitHub</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        </Section>
       </div>
 
       {selectedProject && (
