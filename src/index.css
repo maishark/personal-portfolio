@@ -6,59 +6,99 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Smoothly interpolable atmospheric palette tokens for scene shifts */
+/* ============================================================================
+   Smoothly interpolable palette tokens.
+   Every token that changes between scenes is registered here so the WHOLE page
+   (page background, cards, borders, accents) glides together instead of some
+   things gliding and others snapping.
+   ============================================================================ */
 @property --bg-canvas {
   syntax: "<color>";
   inherits: true;
-  initial-value: #FAF6F0;
+  initial-value: #0E1324;
+}
+
+@property --bg-surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #161E34;
+}
+
+@property --bg-subtle {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #12192D;
+}
+
+@property --border-hairline {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2C3759;
+}
+
+@property --accent-cyan {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2DD4BF;
+}
+
+@property --accent-amber {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #F5B041;
 }
 
 @property --scene-grad-top {
   syntax: "<color>";
   inherits: true;
-  initial-value: #F7F2FA;
+  initial-value: #0C1224;
 }
 
 @property --scene-grad-mid {
   syntax: "<color>";
   inherits: true;
-  initial-value: #FAF6F0;
+  initial-value: #10172C;
 }
 
 @property --scene-grad-bottom {
   syntax: "<color>";
   inherits: true;
-  initial-value: #F3EEF8;
+  initial-value: #14172E;
 }
 
 @property --scene-glow-1 {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgba(15, 118, 110, 0.08);
+  initial-value: rgba(45, 212, 191, 0.12);
 }
 
 @property --scene-glow-2 {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgba(139, 92, 246, 0.08);
+  initial-value: rgba(129, 140, 248, 0.09);
 }
 
 @property --scene-glow-3 {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgba(180, 83, 9, 0.06);
+  initial-value: rgba(245, 176, 65, 0.075);
 }
 
 @property --section-tint {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgba(139, 92, 246, 0.035);
+  initial-value: rgba(255, 255, 255, 0.022);
 }
 
 /* ============================================================================
    LIGHT THEME — Daytime version of the studio (warm cream & soft lavender)
    ============================================================================ */
 :root {
+  /* How long the page takes to follow the desk when the scene changes.
+     Keep it equal to the desk's own layer fade (4.5s). Make it shorter
+     (e.g. 2s) if you want the page to react faster. */
+  --scene-fade: 4.5s;
+
   --bg-canvas: #FAF6F1;
   --bg-header: rgba(250, 246, 241, 0.86);
   --bg-surface: #FFFDF9;
@@ -71,6 +111,7 @@
   --accent-cyan-hover: #115E59;
   --accent-cyan-ink: #FFFFFF;
   --accent-amber: #B45309;
+  --accent-amber-ink: #FFFFFF;
   --scroll-track: #EFE9F4;
   --scroll-thumb: #C3B8D3;
   --scroll-thumb-hover: #9F91B5;
@@ -127,6 +168,7 @@
   --accent-cyan-hover: #5EEAD4;
   --accent-cyan-ink: #0B1220;
   --accent-amber: #F5B041;
+  --accent-amber-ink: #1B1408;
   --scroll-track: #0E1324;
   --scroll-thumb: #2C3759;
   --scroll-thumb-hover: #42517D;
@@ -178,16 +220,32 @@
   --section-tint: rgba(244, 114, 182, 0.032);
 }
 
+/* The page follows the desk scene. Only registered tokens can animate. */
 :root {
   transition:
-    --bg-canvas 4.5s ease-in-out,
-    --scene-grad-top 4.5s ease-in-out,
-    --scene-grad-mid 4.5s ease-in-out,
-    --scene-grad-bottom 4.5s ease-in-out,
-    --scene-glow-1 4.5s ease-in-out,
-    --scene-glow-2 4.5s ease-in-out,
-    --scene-glow-3 4.5s ease-in-out,
-    --section-tint 4.5s ease-in-out;
+    --bg-canvas var(--scene-fade) ease-in-out,
+    --bg-surface var(--scene-fade) ease-in-out,
+    --bg-subtle var(--scene-fade) ease-in-out,
+    --border-hairline var(--scene-fade) ease-in-out,
+    --accent-cyan var(--scene-fade) ease-in-out,
+    --accent-amber var(--scene-fade) ease-in-out,
+    --scene-grad-top var(--scene-fade) ease-in-out,
+    --scene-grad-mid var(--scene-fade) ease-in-out,
+    --scene-grad-bottom var(--scene-fade) ease-in-out,
+    --scene-glow-1 var(--scene-fade) ease-in-out,
+    --scene-glow-2 var(--scene-fade) ease-in-out,
+    --scene-glow-3 var(--scene-fade) ease-in-out,
+    --section-tint var(--scene-fade) ease-in-out;
+}
+
+/* THEME TOGGLE: App.tsx adds this class for a single frame while switching
+   light/dark, so the switch is instant (the slow fade is only for the desk's
+   night -> dawn scene changes). This is what makes the toggle feel fast. */
+:root.theme-switching,
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
 }
 
 @layer base {
@@ -214,7 +272,8 @@
         var(--scene-grad-mid) 48%,
         var(--scene-grad-bottom) 100%
       );
-    transition: background-color 4.5s ease-in-out, color 0.25s ease;
+    /* No transition here on purpose: the tokens above already animate, and a
+       second 4.5s transition on top of them made everything feel laggy. */
   }
 
   img {
