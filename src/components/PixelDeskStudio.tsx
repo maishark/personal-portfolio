@@ -595,6 +595,16 @@ export function PixelDeskStudio() {
           )}
         </button>
 
+        {/* Discoverability hint (does not block the hotspots underneath) */}
+        <div className="pointer-events-none absolute bottom-3 left-3 z-20 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0E1324]/75 px-3 py-1.5 font-mono text-[11px] text-slate-200 backdrop-blur-sm">
+          <span
+            aria-hidden="true"
+            className="animate-soft-glow h-1.5 w-1.5 rounded-full bg-[var(--accent-amber)]"
+          />
+          <span className="hidden sm:inline">hover the desk, or press Tab</span>
+          <span className="sm:hidden">tap the desk</span>
+        </div>
+
         {/* Background / Room Base Layers (subtle parallax ±3.5px) */}
         <div
           ref={bgParallaxRef}
