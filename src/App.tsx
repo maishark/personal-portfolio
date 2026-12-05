@@ -100,8 +100,7 @@ export default function App() {
                 </h1>
 
                 <p className="mt-5 max-w-[32rem] text-[15.5px] leading-7 text-[var(--text-secondary)]">
-                  Computer Science graduate from <Bold>BRAC University</Bold> (
-                  <Bold>Highest Distinction</Bold>), and former Product Intern at{' '}
+                  Computer Science graduate from <Bold>BRAC University</Bold>, and former Product Intern at{' '}
                   <Bold>Grameenphone Skitto</Bold>.
                 </p>
                 <p className="mt-3 max-w-[32rem] text-[15.5px] leading-7 text-[var(--text-secondary)]">
